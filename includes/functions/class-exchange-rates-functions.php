@@ -204,21 +204,11 @@ class Exchange_Rate_Functions {
 	 * @return string|false The response content, or false if the request fails.
 	 */
 	public static function get_url_response( $url ) {
-		$response = false;
-		if ( function_exists( 'curl_version' ) ) {
-			$curl = curl_init( $url ); // phpcs:ignore
-			curl_setopt( $curl, CURLOPT_RETURNTRANSFER, 1 ); // phpcs:ignore
-			curl_setopt( $curl, CURLOPT_SSL_VERIFYPEER, true ); // phpcs:ignore
-			curl_setopt( $curl, CURLOPT_SSL_VERIFYHOST, 2 ); // phpcs:ignore
-			$response = curl_exec( $curl ); // phpcs:ignore
-			if ( curl_errno( $curl ) ) { // phpcs:ignore
-				$response = false;
-			}
-			curl_close( $curl ); // phpcs:ignore
-		} elseif ( ini_get( 'allow_url_fopen' ) ) {
-			$response = file_get_contents( $url ); // phpcs:ignore
+		$response = wp_remote_get( $url, array( 'timeout' => 10 ) );
+		if ( is_wp_error( $response ) ) {
+			return false;
 		}
-		return $response;
+		return wp_remote_retrieve_body( $response );
 	}
 
 	/**
@@ -273,9 +263,8 @@ class Exchange_Rate_Functions {
 			$response = wp_remote_get(
 				$url,
 				array(
-					'sslverify' => false,
-					'timeout'   => 10,
-					'headers'   => $headers,
+					'timeout' => 10,
+					'headers' => $headers,
 				)
 			);
 			if ( ! is_wp_error( $response ) ) {
@@ -449,7 +438,7 @@ class Exchange_Rate_Functions {
 	 */
 	public static function ecb_get_exchange_rate( $currency_from, $currency_to ) {
 		$final_rate = false;
-		$xml        = self::get_url_response_xml( 'http://www.ecb.int/stats/eurofxref/eurofxref-daily.xml' );
+		$xml        = self::get_url_response_xml( 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml' );
 		if ( isset( $xml->Cube->Cube->Cube ) ) { //phpcs:ignore
 			if ( 'EUR' === $currency_from ) {
 				$EUR_currency_from_rate = 1; //phpcs:ignore

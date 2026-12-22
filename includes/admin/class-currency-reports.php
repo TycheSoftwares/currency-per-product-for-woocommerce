@@ -63,6 +63,25 @@ class Currency_Reports {
 	 * @param string $code Currency code, or 'merge' for the merged-all option.
 	 * @return string
 	 */
+	/**
+	 * Returns a validated currency code from $_GET['currency'].
+	 * Accepts 'merge' or any code present in WooCommerce's currency list.
+	 * Falls back to $fallback on invalid input.
+	 *
+	 * @param string $fallback Value to return when the GET param is absent or invalid.
+	 * @return string
+	 */
+	private function get_validated_currency_param( $fallback = '' ) {
+		if ( ! isset( $_GET['currency'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return $fallback;
+		}
+		$value = sanitize_text_field( wp_unslash( $_GET['currency'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 'merge' === $value || array_key_exists( $value, get_woocommerce_currencies() ) ) {
+			return $value;
+		}
+		return $fallback;
+	}
+
 	public function get_node_title( $code ) {
 		$name = ( 'merge' === $code ? __( 'All currencies', 'currency-per-product-for-woocommerce' ) : $code );
 		// Translators: %s is the currency code or the text 'All currencies'.
@@ -77,7 +96,7 @@ class Currency_Reports {
 	public function add_reports_currency_to_admin_bar( $wp_admin_bar ) {
 		if ( isset( $_GET['page'] ) && 'wc-reports' === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$base_currency = get_option( 'woocommerce_currency' );
-			$_current_code = isset( $_GET['currency'] ) ? sanitize_text_field( wp_unslash( $_GET['currency'] ) ) : $base_currency; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$_current_code = $this->get_validated_currency_param( $base_currency );
 			$parent        = 'alg_wc_cpp_reports_currency_select';
 
 			$wp_admin_bar->add_node(
@@ -129,7 +148,8 @@ class Currency_Reports {
 	 */
 	public function change_reports_currency_code( $currency ) {
 		if ( isset( $_GET['page'] ) && 'wc-reports' === $_GET['page'] && isset( $_GET['currency'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			return ( 'merge' === $_GET['currency'] ? '' : sanitize_text_field( wp_unslash( $_GET['currency'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$validated = $this->get_validated_currency_param( $currency );
+			return ( 'merge' === $validated ? '' : $validated );
 		}
 		return $currency;
 	}
@@ -141,13 +161,14 @@ class Currency_Reports {
 	 * @return array
 	 */
 	public function filter_reports( $args ) {
-		if ( isset( $_GET['currency'] ) && 'merge' === $_GET['currency'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$validated = $this->get_validated_currency_param( get_option( 'woocommerce_currency' ) );
+		if ( 'merge' === $validated ) {
 			return $args;
 		}
 		$args['where_meta'] = array(
 			array(
 				'meta_key'   => '_order_currency', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'meta_value' => ( isset( $_GET['currency'] ) ? sanitize_text_field( wp_unslash( $_GET['currency'] ) ) : get_option( 'woocommerce_currency' ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'meta_value' => $validated, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 				'operator'   => '=',
 			),
 		);

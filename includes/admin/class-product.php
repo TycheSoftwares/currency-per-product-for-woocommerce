@@ -171,9 +171,12 @@ class Product {
 			}
 			$is_enabled = ( isset( $option['enabled'] ) && 'no' === $option['enabled'] ) ? false : true;
 			if ( $is_enabled ) {
-				$option_value = ( isset( $_POST[ $option['name'] ] ) ? $_POST[ $option['name'] ] : $option['default'] ); //phpcs:ignore
-				$_post_id     = ( isset( $option['product_id'] ) ? $option['product_id'] : $post_id );
-				$_meta_name   = ( isset( $option['meta_name'] ) ? $option['meta_name'] : '_' . $option['name'] );
+				$option_value = sanitize_text_field( wp_unslash( isset( $_POST[ $option['name'] ] ) ? $_POST[ $option['name'] ] : $option['default'] ) ); //phpcs:ignore
+				if ( 'select' === $option['type'] && isset( $option['options'] ) && ! array_key_exists( $option_value, $option['options'] ) ) {
+					$option_value = $option['default'];
+				}
+				$_post_id   = ( isset( $option['product_id'] ) ? $option['product_id'] : $post_id );
+				$_meta_name = ( isset( $option['meta_name'] ) ? $option['meta_name'] : '_' . $option['name'] );
 				update_post_meta( $_post_id, $_meta_name, $option_value );
 			}
 		}
