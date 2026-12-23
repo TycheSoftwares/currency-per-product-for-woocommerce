@@ -101,8 +101,10 @@ if ( ! class_exists( 'Alg_Wc_Cpp_Plugin_Tracking' ) ) :
 		 * Add tracker completed.
 		 */
 		public static function init_tracker_completed() {
-			$redirect_url = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : admin_url( 'admin.php?page=wc-settings&tab=currency-per-product-for-woocommerce' );
-			header( 'Location: ' . $redirect_url );
+			$fallback     = admin_url( 'admin.php?page=wc-settings&tab=currency-per-product-for-woocommerce' );
+			$referer      = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : $fallback;
+			$redirect_url = wp_validate_redirect( $referer, $fallback );
+			wp_safe_redirect( $redirect_url );
 			exit;
 		}
 
@@ -190,7 +192,7 @@ if ( ! class_exists( 'Alg_Wc_Cpp_Plugin_Tracking' ) ) :
 				foreach ( $currencies_list as $currency_entry ) {
 					$i_key = $currency_entry['currency'] ?? '';
 					if ( $i_key ) {
-						$total_count[ $i_key ] = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(DISTINCT(post_id)) FROM `wp_postmeta` WHERE `meta_key` LIKE %s AND `meta_value` = %s', '%' . $wpdb->esc_like( $currency_key ) . '%', $i_key ) ); //phpcs:ignore
+						$total_count[ $i_key ] = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(DISTINCT(post_id)) FROM `' . $wpdb->postmeta . '` WHERE `meta_key` = %s AND `meta_value` = %s', $currency_key, $i_key ) ); //phpcs:ignore
 					}
 				}
 

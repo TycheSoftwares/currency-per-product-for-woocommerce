@@ -73,6 +73,16 @@ class Tools extends Admin_API {
 	public static function delete_plugin_data( $request ) {
 		global $wpdb;
 
+		if ( true !== $request->get_param( 'confirm' ) ) {
+			return new \WP_REST_Response(
+				array(
+					'success' => false,
+					'message' => __( 'Pass confirm:true to confirm this destructive operation.', 'currency-per-product-for-woocommerce' ),
+				),
+				400
+			);
+		}
+
 		// Delete named options.
 		$options = array(
 			'cpp_general_settings',
@@ -95,12 +105,19 @@ class Tools extends Admin_API {
 
 		// Delete wildcard legacy options (e.g. alg_wc_cpp_exchange_rate_1, alg_wc_cpp_user_roles_2 …).
 		$wpdb->query(
-			"DELETE FROM {$wpdb->options} WHERE option_name LIKE 'alg_wc_cpp_%'"
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$wpdb->esc_like( 'alg_wc_cpp_' ) . '%'
+			)
 		);
 
 		// Delete product post meta added by this plugin.
 		$wpdb->query(
-			"DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ('_alg_wc_cpp_currency', '_alg_wc_cpp_converted_price')"
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->postmeta} WHERE meta_key IN (%s, %s)",
+				'_alg_wc_cpp_currency',
+				'_alg_wc_cpp_converted_price'
+			)
 		);
 
 		// Clean up object cache so stale option values are not served.

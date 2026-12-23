@@ -217,6 +217,10 @@ class Tyche_Plugin_Tracking {
 	 */
 	public function init_tracker() {
 
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		if ( ! isset( $_GET[ $this->plugin_short_name . '_tracker_nonce' ] ) ) {
 			return;
 		}
@@ -236,6 +240,10 @@ class Tyche_Plugin_Tracking {
 	 * Displays the HTML template for displaying the prompt for enabling tracking.
 	 */
 	public function display_tracker_html_template() {
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 
 		$current_screen = get_current_screen();
 
