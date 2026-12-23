@@ -56,4 +56,5 @@ export const deletePluginData = () =>
 	apiFetch( {
 		path: '/cpp/v1/tools/delete-plugin-data',
 		method: 'POST',
+		data: { confirm: true },
 	} );

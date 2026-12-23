@@ -297,38 +297,30 @@ class Exchange_Rate_Functions {
 	/**
 	 * Retrieves and parses XML data from a specified URL.
 	 *
-	 * Prioritizes using allow_url_fopen with simplexml_load_file, falling back to cURL.
+	 * Uses wp_remote_get with a 10-second timeout so a stalled server cannot
+	 * block PHP indefinitely. The raw body is then parsed with SimpleXMLElement.
 	 *
-	 * @version 1.4.1
+	 * @version 1.4.2
 	 * @since   1.4.1
 	 *
 	 * @param string $url The URL to fetch XML from.
 	 * @return SimpleXMLElement|false The XML response object or false on failure.
 	 */
 	public static function get_url_response_xml( $url ) {
-		$response = false;
-		if ( ini_get( 'allow_url_fopen' ) && function_exists( 'simplexml_load_file' ) ) {
-			$response = simplexml_load_file( $url );
-		} elseif ( function_exists( 'curl_version' ) && class_exists( 'SimpleXMLElement' ) ) {
-			$curl = curl_init( $url ); // phpcs:ignore
-			curl_setopt( $curl, CURLOPT_RETURNTRANSFER, 1 ); // phpcs:ignore
-			curl_setopt( $curl, CURLOPT_SSL_VERIFYPEER, true ); // phpcs:ignore
-			curl_setopt( $curl, CURLOPT_SSL_VERIFYHOST, 2 ); // phpcs:ignore
-			$response = curl_exec( $curl ); // phpcs:ignore
-			if ( curl_errno( $curl ) ) { // phpcs:ignore
-				$response = false;
-			}
-			curl_close( $curl ); // phpcs:ignore
-			if ( false !== $response ) {
-				libxml_use_internal_errors( true );
-				try {
-					$response = new SimpleXMLElement( $response );
-				} catch ( Exception $e ) {
-					return false;
-				}
-			}
+		$response = wp_remote_get( $url, array( 'timeout' => 10 ) );
+		if ( is_wp_error( $response ) ) {
+			return false;
 		}
-		return $response;
+		$body = wp_remote_retrieve_body( $response );
+		if ( '' === $body ) {
+			return false;
+		}
+		libxml_use_internal_errors( true );
+		try {
+			return new SimpleXMLElement( $body );
+		} catch ( Exception $e ) {
+			return false;
+		}
 	}
 
 	/**

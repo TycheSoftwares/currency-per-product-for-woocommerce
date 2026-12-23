@@ -58,12 +58,6 @@ class Currency_Reports {
 	}
 
 	/**
-	 * Gets the title for an admin bar node based on the provided currency code.
-	 *
-	 * @param string $code Currency code, or 'merge' for the merged-all option.
-	 * @return string
-	 */
-	/**
 	 * Returns a validated currency code from $_GET['currency'].
 	 * Accepts 'merge' or any code present in WooCommerce's currency list.
 	 * Falls back to $fallback on invalid input.
@@ -82,6 +76,12 @@ class Currency_Reports {
 		return $fallback;
 	}
 
+	/**
+	 * Gets the title for an admin bar node based on the provided currency code.
+	 *
+	 * @param string $code Currency code, or 'merge' for the merged-all option.
+	 * @return string
+	 */
 	public function get_node_title( $code ) {
 		$name = ( 'merge' === $code ? __( 'All currencies', 'currency-per-product-for-woocommerce' ) : $code );
 		// Translators: %s is the currency code or the text 'All currencies'.

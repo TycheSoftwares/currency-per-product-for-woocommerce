@@ -192,7 +192,7 @@ if ( ! class_exists( 'Alg_Wc_Cpp_Plugin_Tracking' ) ) :
 				foreach ( $currencies_list as $currency_entry ) {
 					$i_key = $currency_entry['currency'] ?? '';
 					if ( $i_key ) {
-						$total_count[ $i_key ] = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(DISTINCT(post_id)) FROM `wp_postmeta` WHERE `meta_key` = %s AND `meta_value` = %s', $currency_key, $i_key ) ); //phpcs:ignore
+						$total_count[ $i_key ] = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(DISTINCT(post_id)) FROM `' . $wpdb->postmeta . '` WHERE `meta_key` = %s AND `meta_value` = %s', $currency_key, $i_key ) ); //phpcs:ignore
 					}
 				}
 
